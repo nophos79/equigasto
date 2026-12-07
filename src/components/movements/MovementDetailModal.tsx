@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Trash2, Calendar, Edit3 } from 'lucide-react';
+import { X, Trash2, Calendar, Edit3, AlertCircle } from 'lucide-react';
 import { Movement, UserProfile, Group } from '../../core/types';
 import { formatCurrency } from '../../core/money';
 import { Badge } from '../common/Badge';
 import { Avatar } from '../common/Avatar';
+import { ConfirmDialog } from '../common/ConfirmDialog';
 import { repository } from '../../data/index';
 
 interface MovementDetailModalProps {
@@ -26,16 +27,28 @@ export const MovementDetailModal: React.FC<MovementDetailModalProps> = ({
 }) => {
   const payer = users.find((u) => u.id === movement.paidById);
   const recipient = movement.recipientId ? users.find((u) => u.id === movement.recipientId) : undefined;
+  const [isConfirmDeleteOpen, setIsConfirmDeleteOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const handleDelete = async () => {
-    if (
-      confirm(
-        `¿Estás seguro de que deseas eliminar este movimiento "${movement.concept}"? Los balances del grupo se recalcularán automáticamente.`
-      )
-    ) {
+  const handleDelete = () => {
+    setDeleteError(null);
+    setIsConfirmDeleteOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
       await repository.deleteMovement(movement.id);
+      setIsConfirmDeleteOpen(false);
       onDeleted();
       onClose();
+    } catch (err) {
+      setIsConfirmDeleteOpen(false);
+      setDeleteError(err instanceof Error ? err.message : 'No se pudo eliminar el movimiento.');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -83,6 +96,13 @@ export const MovementDetailModal: React.FC<MovementDetailModalProps> = ({
 
         {/* Content details */}
         <div className="p-6 space-y-4">
+          {deleteError && (
+            <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-xs font-medium rounded-xl p-3 flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+              <span>{deleteError}</span>
+            </div>
+          )}
+
           {/* Pagador / Actor */}
           <div className="flex items-center justify-between p-3.5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl">
             <div className="flex items-center gap-3">
@@ -204,5 +224,19 @@ export const MovementDetailModal: React.FC<MovementDetailModalProps> = ({
     </div>
   );
 
-  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : null;
+  return (
+    <>
+      {typeof document !== 'undefined' ? createPortal(modalContent, document.body) : null}
+      <ConfirmDialog
+        isOpen={isConfirmDeleteOpen}
+        title="Eliminar movimiento"
+        message={`¿Estás seguro de que deseas eliminar "${movement.concept}"? Los balances del grupo se recalcularán automáticamente.`}
+        confirmLabel="Eliminar"
+        variant="danger"
+        loading={isDeleting}
+        onCancel={() => setIsConfirmDeleteOpen(false)}
+        onConfirm={handleConfirmDelete}
+      />
+    </>
+  );
 };

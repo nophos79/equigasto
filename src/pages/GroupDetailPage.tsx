@@ -23,6 +23,7 @@ import { Avatar } from '../components/common/Avatar';
 import { MovementDetailModal } from '../components/movements/MovementDetailModal';
 import { NewMovementModal } from '../components/movements/NewMovementModal';
 import { CustomSelect, SelectOption } from '../components/common/CustomSelect';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
 
 const splitModeConfigOptions: SelectOption[] = [
   { value: 'EQUAL', label: 'Partes iguales (Todos asumen la misma fracción)' },
@@ -70,20 +71,29 @@ export const GroupDetailPage: React.FC = () => {
 
   const [loading, setLoading] = useState(true);
   const [isDeletingGroup, setIsDeletingGroup] = useState(false);
+  const [isConfirmDeleteGroupOpen, setIsConfirmDeleteGroupOpen] = useState(false);
+  const [deleteGroupError, setDeleteGroupError] = useState<string | null>(null);
+  const [isAddingMember, setIsAddingMember] = useState(false);
+  const [addMemberFeedback, setAddMemberFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  const handleDeleteGroup = async () => {
+  const handleDeleteGroup = () => {
     if (!group) return;
-    const ok = window.confirm(
-      '¿Eliminar el grupo "' + group.name + '"? Se borrarán también todos sus movimientos. Esta acción no se puede deshacer.'
-    );
-    if (!ok) return;
+    setDeleteGroupError(null);
+    setIsConfirmDeleteGroupOpen(true);
+  };
+
+  const handleConfirmDeleteGroup = async () => {
+    if (!group) return;
     setIsDeletingGroup(true);
+    setDeleteGroupError(null);
     try {
       await repository.deleteGroup(group.id);
+      setIsConfirmDeleteGroupOpen(false);
       triggerRefresh();
       navigate('/groups');
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'No se pudo eliminar el grupo');
+      setIsConfirmDeleteGroupOpen(false);
+      setDeleteGroupError(err instanceof Error ? err.message : 'No se pudo eliminar el grupo');
       setIsDeletingGroup(false);
     }
   };
@@ -239,14 +249,23 @@ export const GroupDetailPage: React.FC = () => {
 
   const handleAddMember = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newMemberName.trim()) return;
+    if (!newMemberName.trim() || isAddingMember) return;
 
+    setIsAddingMember(true);
+    setAddMemberFeedback(null);
     try {
       await repository.addMemberByEmail(group.id, newMemberName.trim());
       setNewMemberName('');
+      setAddMemberFeedback({ type: 'success', message: 'Miembro añadido al grupo correctamente.' });
+      setTimeout(() => setAddMemberFeedback(null), 4000);
       triggerRefresh();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Error al añadir al miembro');
+      setAddMemberFeedback({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Error al añadir al miembro.',
+      });
+    } finally {
+      setIsAddingMember(false);
     }
   };
 
@@ -947,20 +966,42 @@ export const GroupDetailPage: React.FC = () => {
               </p>
             </div>
 
+            {addMemberFeedback && (
+              <div
+                className={`p-3 rounded-xl text-xs font-medium flex items-start gap-2 ${
+                  addMemberFeedback.type === 'success'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/50'
+                    : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/50'
+                }`}
+              >
+                {addMemberFeedback.type === 'success' ? (
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                )}
+                <span>{addMemberFeedback.message}</span>
+              </div>
+            )}
+
             <form onSubmit={handleAddMember} className="flex gap-2">
               <input
                 type="email"
                 placeholder="correo@ejemplo.com"
                 required
+                disabled={isAddingMember}
                 value={newMemberName}
-                onChange={(e) => setNewMemberName(e.target.value)}
-                className="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                onChange={(e) => {
+                  setNewMemberName(e.target.value);
+                  if (addMemberFeedback) setAddMemberFeedback(null);
+                }}
+                className="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:opacity-60"
               />
               <button
                 type="submit"
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-brand-600 dark:hover:bg-brand-700 text-white rounded-xl text-xs font-semibold whitespace-nowrap"
+                disabled={isAddingMember}
+                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-brand-600 dark:hover:bg-brand-700 text-white rounded-xl text-xs font-semibold whitespace-nowrap disabled:opacity-50"
               >
-                Añadir al grupo
+                {isAddingMember ? 'Añadiendo...' : 'Añadir al grupo'}
               </button>
             </form>
           </Card>
@@ -974,6 +1015,12 @@ export const GroupDetailPage: React.FC = () => {
                 Eliminar el grupo borra de forma permanente todos sus movimientos y reparticiones.
               </p>
             </div>
+            {deleteGroupError && (
+              <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-medium flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                <span>{deleteGroupError}</span>
+              </div>
+            )}
             <button
               type="button"
               onClick={handleDeleteGroup}
@@ -1028,6 +1075,17 @@ export const GroupDetailPage: React.FC = () => {
           }}
         />
       )}
+      {/* Confirmación de eliminación de grupo */}
+      <ConfirmDialog
+        isOpen={isConfirmDeleteGroupOpen}
+        title="Eliminar grupo"
+        message={`¿Eliminar el grupo "${group.name}"? Se borrarán de forma permanente todos sus movimientos y reparticiones. Esta acción no se puede deshacer.`}
+        confirmLabel="Eliminar grupo"
+        variant="danger"
+        loading={isDeletingGroup}
+        onCancel={() => setIsConfirmDeleteGroupOpen(false)}
+        onConfirm={handleConfirmDeleteGroup}
+      />
     </div>
   );
 };

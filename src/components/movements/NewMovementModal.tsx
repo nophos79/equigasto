@@ -67,6 +67,7 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
   const [groupDebts, setGroupDebts] = useState<SimplifiedDebt[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
     repository.getUsers().then(setAllUsers);
@@ -111,18 +112,19 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
     const amountCents = eurosToCents(amountInput);
     if (!amountCents || amountCents <= 0) {
-      alert('Introduce un importe válido superior a 0');
+      setFormError('Introduce un importe válido superior a 0.');
       return;
     }
     if (!concept.trim()) {
-      alert('Introduce un concepto para el movimiento');
+      setFormError('Introduce un concepto para el movimiento.');
       return;
     }
 
     if (type === 'SHARED_EXPENSE' && splitMode === 'PERCENTAGE' && !isPercentageValid) {
-      alert(`Los porcentajes del grupo suman ${formatPercentage(totalPercentageSum)}. Corrígelos en Configuración del grupo para poder repartir.`);
+      setFormError(`Los porcentajes del grupo suman ${formatPercentage(totalPercentageSum)}. Corrígelos en Configuración del grupo para poder repartir.`);
       return;
     }
 
@@ -183,7 +185,7 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
       onCreated(savedMov);
     } catch (err) {
       console.error(err);
-      alert('Error al guardar el movimiento');
+      setFormError(err instanceof Error ? err.message : 'Error al guardar el movimiento.');
     } finally {
       setIsSubmitting(false);
     }
@@ -215,7 +217,10 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
           <div className="p-3 bg-indigo-50/50 dark:bg-indigo-950/40 border-b border-indigo-100 dark:border-indigo-900/50 grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => setType('SHARED_EXPENSE')}
+              onClick={() => {
+                setType('SHARED_EXPENSE');
+                setFormError(null);
+              }}
               className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
                 type !== 'INCOME'
                   ? 'bg-rose-600 text-white shadow-sm'
@@ -227,7 +232,10 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setType('INCOME')}
+              onClick={() => {
+                setType('INCOME');
+                setFormError(null);
+              }}
               className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
                 type === 'INCOME'
                   ? 'bg-emerald-600 text-white shadow-sm'
@@ -242,7 +250,10 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
           <div className="p-4 bg-slate-50/70 dark:bg-slate-950/60 border-b border-slate-100 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
             <button
               type="button"
-              onClick={() => setType('SHARED_EXPENSE')}
+              onClick={() => {
+                setType('SHARED_EXPENSE');
+                setFormError(null);
+              }}
               className={`flex flex-col items-center gap-1 py-2 px-1 rounded-xl text-xs font-medium transition-all ${
                 type === 'SHARED_EXPENSE'
                   ? 'bg-brand-600 text-white shadow-sm'
@@ -255,7 +266,10 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
 
             <button
               type="button"
-              onClick={() => setType('INDIVIDUAL_EXPENSE')}
+              onClick={() => {
+                setType('INDIVIDUAL_EXPENSE');
+                setFormError(null);
+              }}
               className={`flex flex-col items-center gap-1 py-2 px-1 rounded-xl text-xs font-medium transition-all ${
                 type === 'INDIVIDUAL_EXPENSE'
                   ? 'bg-amber-600 text-white shadow-sm'
@@ -268,7 +282,10 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
 
             <button
               type="button"
-              onClick={() => setType('LOAN')}
+              onClick={() => {
+                setType('LOAN');
+                setFormError(null);
+              }}
               className={`flex flex-col items-center gap-1 py-2 px-1 rounded-xl text-xs font-medium transition-all ${
                 type === 'LOAN'
                   ? 'bg-purple-600 text-white shadow-sm'
@@ -281,7 +298,10 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
 
             <button
               type="button"
-              onClick={() => setType('SETTLEMENT')}
+              onClick={() => {
+                setType('SETTLEMENT');
+                setFormError(null);
+              }}
               className={`flex flex-col items-center gap-1 py-2 px-1 rounded-xl text-xs font-medium transition-all ${
                 type === 'SETTLEMENT'
                   ? 'bg-emerald-600 text-white shadow-sm'
@@ -301,7 +321,10 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Grupo</label>
             <CustomSelect
               value={selectedGroupId}
-              onChange={(val) => setSelectedGroupId(val)}
+              onChange={(val) => {
+                setSelectedGroupId(val);
+                if (formError) setFormError(null);
+              }}
               options={groups.map((g) => ({
                 value: g.id,
                 label: `${g.icon} ${g.name}`,
@@ -322,7 +345,10 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
                 placeholder="0,00"
                 required
                 value={amountInput}
-                onChange={(e) => setAmountInput(e.target.value)}
+                onChange={(e) => {
+                  setAmountInput(e.target.value);
+                  if (formError) setFormError(null);
+                }}
                 className="w-full text-2xl font-bold px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none pr-10"
               />
               <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xl font-bold text-slate-400">
@@ -351,7 +377,10 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
               }
               required
               value={concept}
-              onChange={(e) => setConcept(e.target.value)}
+              onChange={(e) => {
+                setConcept(e.target.value);
+                if (formError) setFormError(null);
+              }}
               className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"
             />
           </div>
@@ -481,21 +510,29 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
           </div>
 
           {/* Botones de acción */}
-          <div className="pt-3 pb-1 sticky bottom-0 bg-white dark:bg-slate-900 flex gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-2.5 px-4 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting || !selectedGroupId || (type === 'SHARED_EXPENSE' && splitMode === 'PERCENTAGE' && !isPercentageValid)}
-              className="flex-1 py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-semibold shadow-md shadow-brand-500/20 active:scale-[0.98] transition-all disabled:opacity-50"
-            >
-              {isSubmitting ? 'Guardando...' : type === 'INCOME' ? 'Registrar Ingreso' : isEditing ? 'Guardar Cambios' : 'Registrar Gasto'}
-            </button>
+          <div className="pt-3 pb-1 sticky bottom-0 bg-white dark:bg-slate-900 space-y-2.5">
+            {formError && (
+              <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 rounded-xl text-xs text-rose-700 dark:text-rose-300 font-medium flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                <span>{formError}</span>
+              </div>
+            )}
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex-1 py-2.5 px-4 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting || !selectedGroupId || (type === 'SHARED_EXPENSE' && splitMode === 'PERCENTAGE' && !isPercentageValid)}
+                className="flex-1 py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-semibold shadow-md shadow-brand-500/20 active:scale-[0.98] transition-all disabled:opacity-50"
+              >
+                {isSubmitting ? 'Guardando...' : type === 'INCOME' ? 'Registrar Ingreso' : isEditing ? 'Guardar Cambios' : 'Registrar Gasto'}
+              </button>
+            </div>
           </div>
         </form>
       </div>

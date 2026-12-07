@@ -7,6 +7,7 @@ import { Group, SplitMode, UserProfile } from '../core/types';
 import { formatCurrency } from '../core/money';
 import { Card } from '../components/common/Card';
 import { CustomSelect, SelectOption } from '../components/common/CustomSelect';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
 
 const splitModeOptions: SelectOption[] = [
   { value: 'EQUAL', label: 'Partes iguales (Todos pagan igual)' },
@@ -29,6 +30,7 @@ export const GroupsPage: React.FC = () => {
   const [groupType, setGroupType] = useState<'SHARED' | 'INDIVIDUAL'>('SHARED');
   const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState('');
+  const [noticeDialog, setNoticeDialog] = useState<{ title: string; message: string } | null>(null);
 
   const loadData = async () => {
     const user = await repository.getCurrentUser();
@@ -100,7 +102,10 @@ export const GroupsPage: React.FC = () => {
           }
         }
         if (failed.length > 0) {
-          alert('El grupo se creó, pero no se pudo añadir a:\n' + failed.join('\n'));
+          setNoticeDialog({
+            title: 'Grupo creado con avisos',
+            message: 'El grupo se creó correctamente, pero no se pudo añadir a:\n' + failed.join('\n'),
+          });
         }
       }
 
@@ -400,6 +405,16 @@ export const GroupsPage: React.FC = () => {
         </div>,
         document.body
       )}
+      <ConfirmDialog
+        isOpen={Boolean(noticeDialog)}
+        title={noticeDialog?.title ?? ''}
+        message={noticeDialog?.message ?? ''}
+        confirmLabel="Entendido"
+        hideCancel
+        variant="warning"
+        onConfirm={() => setNoticeDialog(null)}
+        onCancel={() => setNoticeDialog(null)}
+      />
     </div>
   );
 };

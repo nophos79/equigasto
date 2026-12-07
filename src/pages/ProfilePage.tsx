@@ -8,6 +8,7 @@ import { Card } from '../components/common/Card';
 import { Avatar } from '../components/common/Avatar';
 import { ThemeSelector } from '../components/common/ThemeToggle';
 import { FontSizeSelector } from '../components/common/FontSizeToggle';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
 
 interface ProfilePageProps {
   onSignOut: () => Promise<void>;
@@ -19,6 +20,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onSignOut }) => {
   const [pendingUsers, setPendingUsers] = useState<UserProfile[]>([]);
   const [loadingPending, setLoadingPending] = useState(false);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+  const [userToReject, setUserToReject] = useState<UserProfile | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   // Estados para edición de nombre de usuario
@@ -71,20 +73,20 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onSignOut }) => {
     }
   };
 
-  const handleReject = async (user: UserProfile) => {
-    if (!window.confirm(`¿Seguro que deseas rechazar y eliminar la solicitud de ${user.name}?`)) {
-      return;
-    }
-    setActionLoadingId(user.id);
+  const handleConfirmReject = async () => {
+    if (!userToReject) return;
+    const target = userToReject;
+    setActionLoadingId(target.id);
     setFeedback(null);
     try {
-      await repository.rejectUser(user.id);
-      setPendingUsers((prev) => prev.filter((u) => u.id !== user.id));
-      setFeedback({ type: 'success', message: `Solicitud de ${user.name} rechazada.` });
+      await repository.rejectUser(target.id);
+      setPendingUsers((prev) => prev.filter((u) => u.id !== target.id));
+      setFeedback({ type: 'success', message: `Solicitud de ${target.name} rechazada.` });
     } catch (e) {
       setFeedback({ type: 'error', message: e instanceof Error ? e.message : 'No se pudo rechazar la cuenta' });
     } finally {
       setActionLoadingId(null);
+      setUserToReject(null);
     }
   };
 
@@ -320,7 +322,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onSignOut }) => {
 
                   <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
                     <button
-                      onClick={() => handleReject(pending)}
+                      onClick={() => setUserToReject(pending)}
                       disabled={actionLoadingId === pending.id}
                       className="px-3 py-1.5 border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1 disabled:opacity-50"
                       title="Rechazar solicitud"
@@ -538,6 +540,17 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onSignOut }) => {
           <span>Cerrar Sesión</span>
         </button>
       </div>
+
+      <ConfirmDialog
+        isOpen={Boolean(userToReject)}
+        title="Rechazar solicitud"
+        message={userToReject ? `¿Seguro que deseas rechazar y eliminar la solicitud de acceso de ${userToReject.name}?` : ''}
+        confirmLabel="Rechazar"
+        variant="danger"
+        loading={Boolean(userToReject && actionLoadingId === userToReject.id)}
+        onCancel={() => setUserToReject(null)}
+        onConfirm={handleConfirmReject}
+      />
     </div>
   );
 };
