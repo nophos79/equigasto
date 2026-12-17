@@ -85,8 +85,12 @@ export const MovementDetailModal: React.FC<MovementDetailModalProps> = ({
         {/* Amount & Title */}
         <div className="p-6 text-center border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40">
           <h2 className="text-2xl font-bold text-slate-900 mb-1">{movement.concept}</h2>
-          <p className="text-3xl font-extrabold text-slate-900 tracking-tight">
-            {formatCurrency(movement.amountCents)}
+          <p className={`text-3xl font-extrabold tracking-tight ${
+            movement.type === 'REFUND'
+              ? 'text-cyan-600 dark:text-cyan-400'
+              : 'text-slate-900 dark:text-white'
+          }`}>
+            {movement.type === 'REFUND' ? `-${formatCurrency(movement.amountCents)}` : formatCurrency(movement.amountCents)}
           </p>
           <div className="flex items-center justify-center gap-1.5 mt-2 text-xs text-slate-400">
             <Calendar className="w-3.5 h-3.5" />
@@ -117,13 +121,19 @@ export const MovementDetailModal: React.FC<MovementDetailModalProps> = ({
                     ? 'Prestamista'
                     : movement.type === 'SETTLEMENT'
                     ? 'Quién devolvió el dinero'
+                    : movement.type === 'REFUND'
+                    ? 'Reembolso recibido por'
                     : 'Pagado íntegramente por'}
                 </p>
-                <p className="text-sm font-bold text-slate-900">{payer?.name}</p>
+                <p className="text-sm font-bold text-slate-900 dark:text-white">{payer?.name}</p>
               </div>
             </div>
-            <span className="text-sm font-semibold text-emerald-600">
-              +{formatCurrency(movement.amountCents)}
+            <span className={`text-sm font-semibold ${
+              movement.type === 'REFUND'
+                ? 'text-cyan-600 dark:text-cyan-400'
+                : 'text-emerald-600'
+            }`}>
+              {movement.type === 'REFUND' ? `-${formatCurrency(movement.amountCents)}` : `+${formatCurrency(movement.amountCents)}`}
             </span>
           </div>
 
@@ -153,11 +163,13 @@ export const MovementDetailModal: React.FC<MovementDetailModalProps> = ({
             </div>
           )}
 
-          {/* Desglose de reparto (si es compartido) */}
-          {movement.type === 'SHARED_EXPENSE' && movement.shares.length > 0 && (
+          {/* Desglose de reparto (si es compartido o reembolso) */}
+          {(movement.type === 'SHARED_EXPENSE' || movement.type === 'REFUND') && movement.shares.length > 0 && (
             <div className="mt-4">
               <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
-                Distribución económica ({movement.splitMode === 'PERCENTAGE' ? 'Porcentual' : 'Equitativo'})
+                {movement.type === 'REFUND'
+                  ? `Reducción del reparto (${movement.splitMode === 'PERCENTAGE' ? 'Porcentual' : 'Equitativo'})`
+                  : `Distribución económica (${movement.splitMode === 'PERCENTAGE' ? 'Porcentual' : 'Equitativo'})`}
               </h3>
               <div className="space-y-2">
                 {movement.shares.map((share) => {
@@ -165,7 +177,7 @@ export const MovementDetailModal: React.FC<MovementDetailModalProps> = ({
                   return (
                     <div
                       key={share.userId}
-                      className="flex items-center justify-between text-sm py-2 px-3 border border-slate-100 rounded-xl"
+                      className="flex items-center justify-between text-sm py-2 px-3 border border-slate-100 dark:border-slate-800 rounded-xl"
                     >
                       <div className="flex items-center gap-2">
                         <Avatar
@@ -173,13 +185,17 @@ export const MovementDetailModal: React.FC<MovementDetailModalProps> = ({
                           url={shareUser?.avatarUrl}
                           size="sm"
                         />
-                        <span className="font-medium text-slate-800">{shareUser?.name}</span>
+                        <span className="font-medium text-slate-800 dark:text-slate-200">{shareUser?.name}</span>
                         {share.percentage && (
                           <span className="text-xs text-slate-400">({share.percentage}%)</span>
                         )}
                       </div>
-                      <span className="font-semibold text-slate-700">
-                        {formatCurrency(share.amountCents)}
+                      <span className={`font-semibold ${
+                        movement.type === 'REFUND'
+                          ? 'text-cyan-600 dark:text-cyan-400'
+                          : 'text-slate-700 dark:text-slate-200'
+                      }`}>
+                        {movement.type === 'REFUND' ? `-${formatCurrency(share.amountCents)}` : formatCurrency(share.amountCents)}
                       </span>
                     </div>
                   );

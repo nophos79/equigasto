@@ -20,6 +20,22 @@ export function calculateGroupBalances(memberUserIds: string[], movements: Movem
       continue;
     }
 
+    // Reembolso de una compra compartida: operación inversa a SHARED_EXPENSE
+    // Quien recibe el reembolso reduce lo pagado, y cada miembro reduce lo que le tocaba asumir
+    if (mov.type === 'REFUND') {
+      const receiver = map.get(mov.paidById);
+      if (receiver) {
+        receiver.paidCents -= mov.amountCents;
+      }
+      for (const share of mov.shares) {
+        const participant = map.get(share.userId);
+        if (participant) {
+          participant.shouldPayCents -= share.amountCents;
+        }
+      }
+      continue;
+    }
+
     // 1. Quien adelanta o paga dinero
     const payer = map.get(mov.paidById);
     if (payer) {
@@ -87,6 +103,14 @@ export function calculateGroupBalances(memberUserIds: string[], movements: Movem
 export function calculateMovementImpact(mov: Movement, userId: string): number {
   if (mov.type === 'INCOME') {
     return 0;
+  }
+
+  if (mov.type === 'REFUND') {
+    const refundedToUser = mov.paidById === userId ? mov.amountCents : 0;
+    const shareReduced = mov.shares
+      .filter((s) => s.userId === userId)
+      .reduce((acc, s) => acc + s.amountCents, 0);
+    return shareReduced - refundedToUser;
   }
 
   const paid = mov.paidById === userId ? mov.amountCents : 0;

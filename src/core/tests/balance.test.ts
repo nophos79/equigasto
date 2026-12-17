@@ -113,3 +113,57 @@ test('calculateGroupBalances: Ingreso personal (INCOME) no genera deudas con otr
   assert.equal(anaB.paidCents, 0);
   assert.equal(anaB.shouldPayCents, 0);
 });
+
+test('calculateGroupBalances: Reembolso (REFUND) parcial 60/40 revierte exactamente el gasto compartido', () => {
+  // Ana paga 100 € (60% Ana, 40% Juan) -> Ana +40 €, Juan -40 €.
+  // Luego devuelven 50 € a Ana (60% Ana = 30 €, 40% Juan = 20 €).
+  // Resultado neto acumulado: Ana pagó 50 € netos, asume 30 € -> le deben +20 €; Juan asume 20 € -> debe -20 €.
+  const members = ['ana', 'juan'];
+  const movements: Movement[] = [
+    {
+      id: 'mov-compra',
+      groupId: 'grp-1',
+      type: 'SHARED_EXPENSE',
+      concept: 'Compra tienda',
+      amountCents: 10000,
+      paidById: 'ana',
+      splitMode: 'PERCENTAGE',
+      date: '2026-05-10T20:00:00Z',
+      createdAt: '2026-05-10T20:00:00Z',
+      shares: [
+        { userId: 'ana', amountCents: 6000, percentage: 60 },
+        { userId: 'juan', amountCents: 4000, percentage: 40 },
+      ],
+    },
+    {
+      id: 'mov-reembolso',
+      groupId: 'grp-1',
+      type: 'REFUND',
+      concept: 'Devolución parcial',
+      amountCents: 5000,
+      paidById: 'ana',
+      splitMode: 'PERCENTAGE',
+      date: '2026-05-11T10:00:00Z',
+      createdAt: '2026-05-11T10:00:00Z',
+      shares: [
+        { userId: 'ana', amountCents: 3000, percentage: 60 },
+        { userId: 'juan', amountCents: 2000, percentage: 40 },
+      ],
+    },
+  ];
+
+  const balances = calculateGroupBalances(members, movements);
+  const anaB = balances.find((b) => b.userId === 'ana')!;
+  const juanB = balances.find((b) => b.userId === 'juan')!;
+
+  assert.equal(anaB.paidCents, 5000);
+  assert.equal(anaB.shouldPayCents, 3000);
+  assert.equal(anaB.netBalanceCents, 2000);
+
+  assert.equal(juanB.paidCents, 0);
+  assert.equal(juanB.shouldPayCents, 2000);
+  assert.equal(juanB.netBalanceCents, -2000);
+
+  const sumNet = balances.reduce((sum, b) => sum + b.netBalanceCents, 0);
+  assert.equal(sumNet, 0);
+});

@@ -5,7 +5,8 @@ export type MovementType =
   | 'INDIVIDUAL_EXPENSE'   // Adelanto 100% asumido por un miembro
   | 'LOAN'                 // Préstamo directo entre dos miembros
   | 'SETTLEMENT'          // Devolución / liquidación de deuda
-  | 'INCOME';              // Ingreso personal (en grupos individuales)
+  | 'INCOME'              // Ingreso personal (en grupos individuales)
+  | 'REFUND';             // Reembolso / devolución de una compra compartida
 
 export interface UserProfile {
   id: string;

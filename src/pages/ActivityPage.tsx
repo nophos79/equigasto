@@ -105,6 +105,7 @@ export const ActivityPage: React.FC = () => {
               { value: 'INDIVIDUAL_EXPENSE', label: 'Adelantos individuales' },
               { value: 'LOAN', label: 'Préstamos' },
               { value: 'SETTLEMENT', label: 'Liquidaciones' },
+              { value: 'REFUND', label: 'Reembolsos' },
               { value: 'INCOME', label: 'Ingresos' },
             ]}
             buttonClassName="py-2 px-3 text-xs"
@@ -181,7 +182,10 @@ export const ActivityPage: React.FC = () => {
                       {group?.icon} {group?.name}
                     </span>
                     <span>·</span>
-                    <span>Pagó <strong className="font-semibold text-slate-700 dark:text-slate-300">{payerName}</strong></span>
+                    <span>
+                      {mov.type === 'REFUND' ? 'Recibió' : 'Pagó'}{' '}
+                      <strong className="font-semibold text-slate-700 dark:text-slate-300">{payerName}</strong>
+                    </span>
                   </div>
                 </div>
 
@@ -190,9 +194,15 @@ export const ActivityPage: React.FC = () => {
                   <p className={`text-base sm:text-lg font-black ${
                     isSingleGroup && mov.type === 'INCOME'
                       ? 'text-emerald-600 dark:text-emerald-400'
+                      : mov.type === 'REFUND'
+                      ? 'text-cyan-600 dark:text-cyan-400'
                       : 'text-slate-900 dark:text-white'
                   }`}>
-                    {isSingleGroup && mov.type === 'INCOME' ? `+${formatCurrency(mov.amountCents)}` : formatCurrency(mov.amountCents)}
+                    {isSingleGroup && mov.type === 'INCOME'
+                      ? `+${formatCurrency(mov.amountCents)}`
+                      : mov.type === 'REFUND'
+                      ? `-${formatCurrency(mov.amountCents)}`
+                      : formatCurrency(mov.amountCents)}
                   </p>
                   {!isSingleGroup && (
                     <MovementImpact movement={mov} userId={currentUser?.id} isSingleMemberGroup={isSingleGroup} />

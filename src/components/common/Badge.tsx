@@ -31,6 +31,10 @@ export const Badge: React.FC<BadgeProps> = ({ type, variant, children, isIndivid
         label: 'Ingreso',
         bg: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60',
       },
+      REFUND: {
+        label: 'Reembolso',
+        bg: 'bg-cyan-50 dark:bg-cyan-950/50 text-cyan-700 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800/60',
+      },
     };
 
     let current = config[type] || config.SHARED_EXPENSE;

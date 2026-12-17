@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Users, UserCheck, ArrowRightLeft, CreditCard, Percent, AlertCircle, TrendingUp, TrendingDown } from 'lucide-react';
+import { X, Users, UserCheck, ArrowRightLeft, CreditCard, Percent, AlertCircle, TrendingUp, TrendingDown, RotateCcw } from 'lucide-react';
 import { Group, MovementType, SplitMode, UserProfile, Movement, SimplifiedDebt } from '../../core/types';
 import { eurosToCents, centsToEuros, splitEqually, formatCurrency, formatPercentage } from '../../core/money';
 import { splitByPercentages } from '../../core/split';
@@ -123,7 +123,7 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
       return;
     }
 
-    if (type === 'SHARED_EXPENSE' && splitMode === 'PERCENTAGE' && !isPercentageValid) {
+    if ((type === 'SHARED_EXPENSE' || type === 'REFUND') && splitMode === 'PERCENTAGE' && !isPercentageValid) {
       setFormError(`Los porcentajes del grupo suman ${formatPercentage(totalPercentageSum)}. Corrígelos en Configuración del grupo para poder repartir.`);
       return;
     }
@@ -132,7 +132,7 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
 
     let shares: { userId: string; amountCents: number; percentage?: number }[] = [];
 
-    if (type === 'SHARED_EXPENSE') {
+    if (type === 'SHARED_EXPENSE' || type === 'REFUND') {
       const memberCount = groupMembers.length;
       if (splitMode === 'EQUAL') {
         const splits = splitEqually(amountCents, memberCount);
@@ -164,7 +164,7 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
           amountCents,
           paidById,
           recipientId: (type === 'INDIVIDUAL_EXPENSE' || type === 'LOAN' || type === 'SETTLEMENT') ? recipientId : undefined,
-          splitMode: type === 'SHARED_EXPENSE' ? splitMode : undefined,
+          splitMode: (type === 'SHARED_EXPENSE' || type === 'REFUND') ? splitMode : undefined,
           date: new Date(date).toISOString(),
           shares,
         });
@@ -176,7 +176,7 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
           amountCents,
           paidById,
           recipientId: (type === 'INDIVIDUAL_EXPENSE' || type === 'LOAN' || type === 'SETTLEMENT') ? recipientId : undefined,
-          splitMode: type === 'SHARED_EXPENSE' ? splitMode : undefined,
+          splitMode: (type === 'SHARED_EXPENSE' || type === 'REFUND') ? splitMode : undefined,
           date: new Date(date).toISOString(),
           shares,
         });
@@ -247,7 +247,7 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
             </button>
           </div>
         ) : (
-          <div className="p-4 bg-slate-50/70 dark:bg-slate-950/60 border-b border-slate-100 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+          <div className="p-4 bg-slate-50/70 dark:bg-slate-950/60 border-b border-slate-100 dark:border-slate-800 grid grid-cols-3 sm:grid-cols-5 gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -309,7 +309,23 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
               }`}
             >
               <CreditCard className="w-4 h-4" />
-              <span>Devolución</span>
+              <span>Liquidación</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setType('REFUND');
+                setFormError(null);
+              }}
+              className={`flex flex-col items-center gap-1 py-2 px-1 rounded-xl text-xs font-medium transition-all ${
+                type === 'REFUND'
+                  ? 'bg-cyan-600 text-white shadow-sm'
+                  : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
+              }`}
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>Reembolso</span>
             </button>
           </div>
         )}
@@ -377,6 +393,8 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
                   ? 'Ej: Billete de tren de Luis'
                   : type === 'LOAN'
                   ? 'Ej: Préstamo para fianza'
+                  : type === 'REFUND'
+                  ? 'Ej: Devolución de prenda, reembolso de reserva...'
                   : 'Ej: Devolución Bizum'
               }
               required
@@ -398,6 +416,8 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
                   ? 'Quién presta'
                   : type === 'SETTLEMENT'
                   ? 'Quién devuelve dinero'
+                  : type === 'REFUND'
+                  ? 'Quién recibe el reembolso'
                   : 'Quién ha pagado'}
               </label>
               <CustomSelect
@@ -411,7 +431,7 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
               />
             </div>
 
-            {type !== 'SHARED_EXPENSE' && (
+            {type !== 'SHARED_EXPENSE' && type !== 'REFUND' && (
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   {type === 'LOAN'
@@ -438,11 +458,15 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
           )}
 
           {/* Reparto definido a nivel de grupo (solo lectura para grupos compartidos) */}
-          {type === 'SHARED_EXPENSE' && !isSingleMemberGroup && (
+          {(type === 'SHARED_EXPENSE' || type === 'REFUND') && !isSingleMemberGroup && (
             <div className="bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
               <p className="font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1">
                 <Percent className="w-3.5 h-3.5" />
-                {splitMode === 'EQUAL'
+                {type === 'REFUND'
+                  ? splitMode === 'EQUAL'
+                    ? 'Reducción a partes iguales (configuración del grupo)'
+                    : 'Reducción porcentual (configuración del grupo)'
+                  : splitMode === 'EQUAL'
                   ? 'Reparto a partes iguales (configuración del grupo)'
                   : 'Reparto porcentual (configuración del grupo)'}
               </p>
@@ -489,7 +513,7 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
                     {validation.currentDebtCents > 0 && (
                       <button
                         type="button"
-                        onClick={() => setAmountInput(centsToEuros(validation.currentDebtCents).toString())}
+                        onClick={() => setAmountInput(centsToEuros(validation.currentDebtCents).toString().replace('.', ','))}
                         className="text-[11px] font-bold text-amber-800 underline hover:text-amber-900"
                       >
                         Ajustar importe a la deuda exacta ({formatCurrency(validation.currentDebtCents)})
@@ -531,10 +555,10 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
               </button>
               <button
                 type="submit"
-                disabled={isSubmitting || !selectedGroupId || (type === 'SHARED_EXPENSE' && splitMode === 'PERCENTAGE' && !isPercentageValid)}
+                disabled={isSubmitting || !selectedGroupId || ((type === 'SHARED_EXPENSE' || type === 'REFUND') && splitMode === 'PERCENTAGE' && !isPercentageValid)}
                 className="flex-1 py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-semibold shadow-md shadow-brand-500/20 active:scale-[0.98] transition-all disabled:opacity-50"
               >
-                {isSubmitting ? 'Guardando...' : type === 'INCOME' ? 'Registrar Ingreso' : isEditing ? 'Guardar Cambios' : 'Registrar Gasto'}
+                {isSubmitting ? 'Guardando...' : type === 'INCOME' ? 'Registrar Ingreso' : type === 'REFUND' && !isEditing ? 'Registrar Reembolso' : isEditing ? 'Guardar Cambios' : 'Registrar Gasto'}
               </button>
             </div>
           </div>

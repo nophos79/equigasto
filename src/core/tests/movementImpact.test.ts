@@ -40,3 +40,16 @@ test('impacto: la suma de impactos de un movimiento es 0', () => {
   const total = ['a', 'b', 'c'].reduce((acc, u) => acc + calculateMovementImpact(mov, u), 0);
   assert.equal(total, 0);
 });
+
+test('impacto: reembolso (REFUND) de 50 € al 60/40 recibido por a deja -20 € para a y +20 € para b', () => {
+  const mov: Movement = {
+    ...base, id: '4', type: 'REFUND', amountCents: 5000, paidById: 'a', splitMode: 'PERCENTAGE',
+    shares: [
+      { userId: 'a', amountCents: 3000, percentage: 60 },
+      { userId: 'b', amountCents: 2000, percentage: 40 },
+    ],
+  };
+  assert.equal(calculateMovementImpact(mov, 'a'), -2000);
+  assert.equal(calculateMovementImpact(mov, 'b'), 2000);
+  assert.equal(calculateMovementImpact(mov, 'a') + calculateMovementImpact(mov, 'b'), 0);
+});
