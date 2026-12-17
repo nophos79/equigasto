@@ -47,12 +47,7 @@ export const ActivityPage: React.FC = () => {
     .filter((m) => {
       if (selectedType !== 'ALL' && m.type !== selectedType) return false;
       if (selectedGroup !== 'ALL' && m.groupId !== selectedGroup) return false;
-      if (selectedMember !== 'ALL') {
-        const isPayer = m.paidById === selectedMember;
-        const isRecipient = m.recipientId === selectedMember;
-        const isShare = m.shares.some((s) => s.userId === selectedMember);
-        if (!isPayer && !isRecipient && !isShare) return false;
-      }
+      if (selectedMember !== 'ALL' && m.paidById !== selectedMember) return false;
       if (searchQuery.trim() && !m.concept.toLowerCase().includes(searchQuery.toLowerCase())) return false;
       return true;
     })
@@ -120,7 +115,7 @@ export const ActivityPage: React.FC = () => {
             value={selectedMember}
             onChange={(val) => setSelectedMember(val)}
             options={[
-              { value: 'ALL', label: 'Cualquier participante' },
+              { value: 'ALL', label: 'Pagado por cualquiera' },
               ...users.map((u) => ({
                 value: u.id,
                 label: `${u.name} ${u.id === currentUser?.id ? '(Tú)' : ''}`,

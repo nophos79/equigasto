@@ -11,6 +11,11 @@ import {
   AlertCircle,
   RefreshCw,
   Shield,
+  SlidersHorizontal,
+  X,
+  ReceiptText,
+  Scale,
+  ArrowRightLeft,
 } from 'lucide-react';
 import { repository } from '../data/index';
 import { MovementImpact } from '../components/movements/MovementImpact';
@@ -46,6 +51,7 @@ export const GroupDetailPage: React.FC = () => {
   const [typeFilter, setTypeFilter] = useState<string>('ALL');
   const [memberFilter, setMemberFilter] = useState<string>('ALL');
   const [conceptSearchQuery, setConceptSearchQuery] = useState('');
+  const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const [selectedMovement, setSelectedMovement] = useState<Movement | null>(null);
   const [movementToEdit, setMovementToEdit] = useState<Movement | null>(null);
 
@@ -163,12 +169,7 @@ export const GroupDetailPage: React.FC = () => {
         return false;
       }
       if (typeFilter !== 'ALL' && m.type !== typeFilter) return false;
-      if (memberFilter !== 'ALL') {
-        const isPayer = m.paidById === memberFilter;
-        const isRecipient = m.recipientId === memberFilter;
-        const isShareMember = m.shares.some((s) => s.userId === memberFilter);
-        if (!isPayer && !isRecipient && !isShareMember) return false;
-      }
+      if (memberFilter !== 'ALL' && m.paidById !== memberFilter) return false;
       return true;
     })
     .sort((a, b) => {
@@ -278,21 +279,6 @@ export const GroupDetailPage: React.FC = () => {
     setIsNewMovementModalOpen(true);
   };
 
-  const sectionOptions = [
-    { value: 'movements', label: `Movimientos (${movements.length})` },
-    ...(group.members.length > 1
-      ? [
-          {
-            value: 'balances',
-            label: `Balances (${balances.filter((b) => b.paidCents !== 0 || b.shouldPayCents !== 0).length})`,
-          },
-          { value: 'debts', label: `Deudas Simplificadas (${simplifiedDebts.length})` },
-          { value: 'settlements', label: `Liquidaciones (${settlementMovements.length})` },
-        ]
-      : []),
-    { value: 'config', label: 'Configuración del grupo' },
-  ];
-
   const typeOptions = group.members.length === 1
     ? [
         { value: 'ALL', label: 'Todos los tipos' },
@@ -308,7 +294,7 @@ export const GroupDetailPage: React.FC = () => {
       ];
 
   const memberOptions = [
-    { value: 'ALL', label: 'Todos los miembros' },
+    { value: 'ALL', label: 'Cualquiera' },
     ...group.members.map((m) => {
       const u = allUsers.find((user) => user.id === m.userId);
       return {
@@ -318,17 +304,93 @@ export const GroupDetailPage: React.FC = () => {
     }),
   ];
 
+  const filterSelectsCount = (typeFilter !== 'ALL' ? 1 : 0) + (memberFilter !== 'ALL' ? 1 : 0);
+
+  const selectedTypeLabel = typeOptions.find((o) => o.value === typeFilter)?.label;
+  const selectedMemberLabel = memberOptions.find((o) => o.value === memberFilter)?.label;
+
+  const hasClosedTypeChip = typeFilter !== 'ALL' && Boolean(selectedTypeLabel) && !isFiltersOpen;
+  const hasClosedMemberChip = memberFilter !== 'ALL' && Boolean(selectedMemberLabel) && !isFiltersOpen;
+  const visibleChipsCount = (hasClosedTypeChip ? 1 : 0) + (hasClosedMemberChip ? 1 : 0);
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
+    <div className="space-y-4 sm:space-y-5 animate-in fade-in duration-200">
       {/* Volver y Encabezado */}
       <div>
-        <Link
-          to="/groups"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 mb-3"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Volver a Mis Grupos</span>
-        </Link>
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <Link
+            to="/groups"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition-colors shrink-0"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span className="sm:hidden">Grupos</span>
+            <span className="hidden sm:inline">Volver a Mis Grupos</span>
+          </Link>
+
+          {group.members.length > 1 && (
+            <div className="inline-flex items-center gap-0.5 bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setActiveTab('movements')}
+                title="Movimientos"
+                aria-label="Movimientos"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  activeTab === 'movements'
+                    ? 'bg-brand-600 text-white shadow-2xs'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <ReceiptText className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">Movimientos</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('balances')}
+                title="Balances"
+                aria-label="Balances"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  activeTab === 'balances'
+                    ? 'bg-brand-600 text-white shadow-2xs'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <Scale className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">Balances</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('debts')}
+                title="Deudas simplificadas"
+                aria-label="Deudas simplificadas"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  activeTab === 'debts'
+                    ? 'bg-brand-600 text-white shadow-2xs'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <ArrowRightLeft className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">Deudas</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('settlements')}
+                title="Liquidaciones"
+                aria-label="Liquidaciones"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  activeTab === 'settlements'
+                    ? 'bg-brand-600 text-white shadow-2xs'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">Liquidaciones</span>
+              </button>
+            </div>
+          )}
+        </div>
 
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 p-3 sm:p-4 shadow-sm">
           {/* Fila superior: Icono + Nombre a la izquierda, Tag a la derecha */}
@@ -345,9 +407,13 @@ export const GroupDetailPage: React.FC = () => {
                   {isGroupAdmin && (
                     <button
                       type="button"
-                      onClick={() => setActiveTab('config')}
-                      className="p-1 text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition shrink-0"
-                      title="Editar datos del grupo"
+                      onClick={() => setActiveTab((prev) => (prev === 'config' ? 'movements' : 'config'))}
+                      className={`p-1 rounded-lg transition shrink-0 ${
+                        activeTab === 'config'
+                          ? 'text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/60'
+                          : 'text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                      title="Configuración del grupo"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
@@ -420,61 +486,204 @@ export const GroupDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Controles: Selector de Sección (Ver), Filtros y Búsqueda */}
-      <div className="space-y-2.5 bg-white dark:bg-slate-900 p-2.5 sm:p-3 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-xs">
-        {/* Fila de Desplegables perfectamente alineados */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Selector de Sección Ver */}
-          <CustomSelect
-            label="Ver:"
-            value={activeTab}
-            onChange={(val) => setActiveTab(val as any)}
-            options={sectionOptions}
-            className="flex-1 min-w-[140px]"
-          />
-
-          {/* Filtros de Tipo y Miembro (cuando estamos en la sección de movimientos) */}
-          {activeTab === 'movements' && (
-            <>
-              <CustomSelect
-                label="Tipo:"
-                value={typeFilter}
-                onChange={(val) => setTypeFilter(val as any)}
-                options={typeOptions}
-                className="flex-1 min-w-[130px]"
+      {/* Búsqueda directa + Botón de Filtros en Movimientos / Título en otras secciones */}
+      <div className="space-y-2">
+        {activeTab === 'movements' ? (
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Buscar por concepto..."
+                value={conceptSearchQuery}
+                onChange={(e) => setConceptSearchQuery(e.target.value)}
+                className="w-full h-9 pl-9 pr-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 shadow-2xs"
               />
-
-              {group.members.length > 1 && (
-                <CustomSelect
-                  label="Miembro:"
-                  value={memberFilter}
-                  onChange={(val) => setMemberFilter(val)}
-                  options={memberOptions}
-                  className="flex-1 min-w-[130px]"
-                />
+              {conceptSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setConceptSearchQuery('')}
+                  aria-label="Limpiar búsqueda"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               )}
-            </>
-          )}
-        </div>
+            </div>
 
-        {/* Buscador de concepto (solo en movimientos) */}
-        {activeTab === 'movements' && (
-          <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Buscar por concepto..."
-              value={conceptSearchQuery}
-              onChange={(e) => setConceptSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-8 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-            />
-            {conceptSearchQuery && (
+            <button
+              type="button"
+              onClick={() => setIsFiltersOpen((prev) => !prev)}
+              aria-label="Filtrar movimientos"
+              aria-expanded={isFiltersOpen}
+              className={`relative inline-flex items-center gap-1.5 px-3 h-9 rounded-xl border text-xs sm:text-sm font-semibold shrink-0 transition-colors ${
+                isFiltersOpen || filterSelectsCount > 0
+                  ? 'bg-brand-50 dark:bg-brand-950/60 border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300'
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Filtros</span>
+              {filterSelectsCount > 0 && (
+                <span className="inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-brand-600 text-white text-[10px] font-bold leading-none">
+                  {filterSelectsCount}
+                </span>
+              )}
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-slate-700 dark:text-slate-200 truncate">
+              {activeTab === 'balances'
+                ? 'Balances'
+                : activeTab === 'debts'
+                ? `Deudas simplificadas (${simplifiedDebts.length})`
+                : activeTab === 'settlements'
+                ? `Liquidaciones (${settlementMovements.length})`
+                : 'Configuración del grupo'}
+            </h2>
+
+            {activeTab === 'config' && (
               <button
                 type="button"
-                onClick={() => setConceptSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs font-bold"
+                onClick={() => setActiveTab('movements')}
+                className="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline shrink-0"
               >
-                ✕
+                Volver a movimientos
+              </button>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'movements' && isFiltersOpen && (
+          <div className="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-xs space-y-2.5 animate-in fade-in duration-150">
+            {group.members.length > 1 && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                    Pagó
+                  </span>
+                  {filterSelectsCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTypeFilter('ALL');
+                        setMemberFilter('ALL');
+                      }}
+                      className="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition-colors"
+                    >
+                      Limpiar
+                    </button>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {memberOptions.map((opt) => {
+                    const isActive = memberFilter === opt.value;
+                    const label = opt.value === 'ALL' ? 'Todos' : opt.label;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() =>
+                          setMemberFilter(opt.value === 'ALL' || isActive ? 'ALL' : opt.value)
+                        }
+                        className={`px-2.5 py-1 rounded-xl border text-xs font-semibold transition-colors ${
+                          isActive
+                            ? 'bg-brand-600 text-white border-brand-600 shadow-2xs'
+                            : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-750'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  Tipo
+                </span>
+                {group.members.length === 1 && filterSelectsCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTypeFilter('ALL');
+                      setMemberFilter('ALL');
+                    }}
+                    className="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition-colors"
+                  >
+                    Limpiar
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {typeOptions.map((opt) => {
+                  const isActive = typeFilter === opt.value;
+                  const label = opt.value === 'ALL' ? 'Todos' : opt.label;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() =>
+                        setTypeFilter(opt.value === 'ALL' || isActive ? 'ALL' : opt.value)
+                      }
+                      className={`px-2.5 py-1 rounded-xl border text-xs font-semibold transition-colors ${
+                        isActive
+                          ? 'bg-brand-600 text-white border-brand-600 shadow-2xs'
+                          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-750'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Chips removibles de filtros activos cuando el panel está cerrado */}
+        {activeTab === 'movements' && visibleChipsCount > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {hasClosedTypeChip && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 text-xs font-medium">
+                <span>Tipo: {selectedTypeLabel}</span>
+                <button
+                  type="button"
+                  onClick={() => setTypeFilter('ALL')}
+                  aria-label="Quitar filtro de tipo"
+                  className="text-brand-500 hover:text-brand-800 dark:hover:text-brand-100 transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+            {hasClosedMemberChip && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
+                <span>Pagó: {selectedMemberLabel}</span>
+                <button
+                  type="button"
+                  onClick={() => setMemberFilter('ALL')}
+                  aria-label="Quitar filtro de pagador"
+                  className="text-emerald-500 hover:text-emerald-800 dark:hover:text-emerald-100 transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+            {visibleChipsCount > 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTypeFilter('ALL');
+                  setMemberFilter('ALL');
+                }}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 px-1.5 py-0.5 transition-colors"
+              >
+                Limpiar todo
               </button>
             )}
           </div>

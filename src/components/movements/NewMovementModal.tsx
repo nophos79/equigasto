@@ -48,9 +48,9 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
   );
   const [amountInput, setAmountInput] = useState(
     movementToEdit
-      ? centsToEuros(movementToEdit.amountCents).toString()
+      ? centsToEuros(movementToEdit.amountCents).toString().replace('.', ',')
       : initialAmountCents
-      ? centsToEuros(initialAmountCents).toString()
+      ? centsToEuros(initialAmountCents).toString().replace('.', ',')
       : ''
   );
   const [date, setDate] = useState(
@@ -339,15 +339,19 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Importe (€)</label>
             <div className="relative">
               <input
-                type="number"
-                step="0.01"
-                min="0.01"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                spellCheck={false}
                 placeholder="0,00"
                 required
                 value={amountInput}
                 onChange={(e) => {
-                  setAmountInput(e.target.value);
-                  if (formError) setFormError(null);
+                  const raw = e.target.value;
+                  if (raw === '' || /^\d*([.,]\d{0,2})?$/.test(raw)) {
+                    setAmountInput(raw);
+                    if (formError) setFormError(null);
+                  }
                 }}
                 className="w-full text-2xl font-bold px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none pr-10"
               />
