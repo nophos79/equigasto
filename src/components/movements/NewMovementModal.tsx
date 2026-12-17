@@ -317,7 +317,8 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
         )}
 
         {/* Formulario */}
-        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
+        <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
           {/* Grupo */}
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Grupo</label>
@@ -518,9 +519,10 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
               className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white dark:[color-scheme:dark] rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"
             />
           </div>
+          </div>
 
-          {/* Botones de acción */}
-          <div className="pt-3 pb-1 sticky bottom-0 bg-white dark:bg-slate-900 space-y-2.5">
+          {/* Botones de acción (fijos al pie, fuera del scroll) */}
+          <div className="px-4 py-3 sm:px-6 sm:py-4 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0 space-y-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {formError && (
               <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 rounded-xl text-xs text-rose-700 dark:text-rose-300 font-medium flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
