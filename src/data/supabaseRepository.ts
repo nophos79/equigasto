@@ -330,27 +330,40 @@ export class SupabaseRepository implements IDataRepository {
 
   async updateMovement(id: string, movementData: Partial<Movement>): Promise<Movement> {
     const updatePayload: any = {};
+    if (movementData.groupId !== undefined) updatePayload.group_id = movementData.groupId;
+    if (movementData.type !== undefined) updatePayload.type = movementData.type;
     if (movementData.concept !== undefined) updatePayload.concept = movementData.concept;
     if (movementData.amountCents !== undefined) updatePayload.amount_cents = movementData.amountCents;
     if (movementData.paidById !== undefined) updatePayload.paid_by_id = movementData.paidById;
-    if (movementData.recipientId !== undefined) updatePayload.recipient_id = movementData.recipientId;
-    if (movementData.splitMode !== undefined) updatePayload.split_mode = movementData.splitMode;
+    if ('recipientId' in movementData) updatePayload.recipient_id = movementData.recipientId ?? null;
+    if ('splitMode' in movementData) updatePayload.split_mode = movementData.splitMode ?? null;
     if (movementData.date !== undefined) updatePayload.date = movementData.date;
 
     if (Object.keys(updatePayload).length > 0) {
-      await supabase.from('movements').update(updatePayload).eq('id', id);
+      const { error: updateError } = await supabase.from('movements').update(updatePayload).eq('id', id);
+      if (updateError) {
+        throw new Error('Error al actualizar el movimiento: ' + updateError.message);
+      }
     }
 
     if (movementData.shares) {
-      await supabase.from('movement_shares').delete().eq('movement_id', id);
-      await supabase.from('movement_shares').insert(
-        movementData.shares.map((s) => ({
-          movement_id: id,
-          user_id: s.userId,
-          amount_cents: s.amountCents,
-          percentage: s.percentage,
-        }))
-      );
+      const { error: deleteSharesError } = await supabase.from('movement_shares').delete().eq('movement_id', id);
+      if (deleteSharesError) {
+        throw new Error('Error al actualizar el reparto del movimiento: ' + deleteSharesError.message);
+      }
+      if (movementData.shares.length > 0) {
+        const { error: insertSharesError } = await supabase.from('movement_shares').insert(
+          movementData.shares.map((s) => ({
+            movement_id: id,
+            user_id: s.userId,
+            amount_cents: s.amountCents,
+            percentage: s.percentage,
+          }))
+        );
+        if (insertSharesError) {
+          throw new Error('Error al guardar el reparto del movimiento: ' + insertSharesError.message);
+        }
+      }
     }
 
     return this.getMovementById(id) as Promise<Movement>;
