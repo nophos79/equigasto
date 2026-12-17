@@ -288,7 +288,6 @@ export const GroupDetailPage: React.FC = () => {
     : [
         { value: 'ALL', label: 'Todos los tipos' },
         { value: 'SHARED_EXPENSE', label: 'Compartidos' },
-        { value: 'INDIVIDUAL_EXPENSE', label: 'Adelantos' },
         { value: 'LOAN', label: 'Préstamos' },
         { value: 'SETTLEMENT', label: 'Liquidaciones' },
         { value: 'REFUND', label: 'Reembolsos' },

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Users, UserCheck, ArrowRightLeft, CreditCard, Percent, AlertCircle, TrendingUp, TrendingDown, RotateCcw } from 'lucide-react';
+import { X, Users, ArrowRightLeft, CreditCard, Percent, AlertCircle, TrendingUp, TrendingDown, RotateCcw } from 'lucide-react';
 import { Group, MovementType, SplitMode, UserProfile, Movement, SimplifiedDebt } from '../../core/types';
 import { eurosToCents, centsToEuros, splitEqually, formatCurrency, formatPercentage } from '../../core/money';
 import { splitByPercentages } from '../../core/split';
@@ -41,7 +41,9 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
     movementToEdit?.groupId || initialGroupId || ''
   );
   const [type, setType] = useState<MovementType>(
-    movementToEdit?.type || initialType || 'SHARED_EXPENSE'
+    movementToEdit?.type === 'INDIVIDUAL_EXPENSE'
+      ? 'LOAN'
+      : movementToEdit?.type || initialType || 'SHARED_EXPENSE'
   );
   const [concept, setConcept] = useState(
     movementToEdit?.concept || initialConcept || ''
@@ -247,7 +249,7 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
             </button>
           </div>
         ) : (
-          <div className="p-4 bg-slate-50/70 dark:bg-slate-950/60 border-b border-slate-100 dark:border-slate-800 grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+          <div className="p-4 bg-slate-50/70 dark:bg-slate-950/60 border-b border-slate-100 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -262,22 +264,6 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
             >
               <Users className="w-4 h-4" />
               <span>Compartido</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setType('INDIVIDUAL_EXPENSE');
-                setFormError(null);
-              }}
-              className={`flex flex-col items-center gap-1 py-2 px-1 rounded-xl text-xs font-medium transition-all ${
-                type === 'INDIVIDUAL_EXPENSE'
-                  ? 'bg-amber-600 text-white shadow-sm'
-                  : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
-              }`}
-            >
-              <UserCheck className="w-4 h-4" />
-              <span>Adelanto</span>
             </button>
 
             <button
@@ -389,10 +375,8 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
                   ? 'Ej: Compra supermercado, farmacia, transporte...'
                   : type === 'SHARED_EXPENSE'
                   ? 'Ej: Cena en restaurante, compra semanal'
-                  : type === 'INDIVIDUAL_EXPENSE'
-                  ? 'Ej: Billete de tren de Luis'
                   : type === 'LOAN'
-                  ? 'Ej: Préstamo para fianza'
+                  ? 'Ej: Préstamo para fianza, billete de tren...'
                   : type === 'REFUND'
                   ? 'Ej: Devolución de prenda, reembolso de reserva...'
                   : 'Ej: Devolución Bizum'
@@ -436,9 +420,7 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   {type === 'LOAN'
                     ? 'Quién recibe'
-                    : type === 'INDIVIDUAL_EXPENSE'
-                    ? 'Quién debe el 100%'
-                    : 'Quién recibe la devolución'}
+                    : 'Quién recibe la liquidación'}
                 </label>
                 <CustomSelect
                   value={recipientId}

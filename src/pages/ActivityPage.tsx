@@ -102,7 +102,6 @@ export const ActivityPage: React.FC = () => {
             options={[
               { value: 'ALL', label: 'Todos los tipos' },
               { value: 'SHARED_EXPENSE', label: 'Compartidos' },
-              { value: 'INDIVIDUAL_EXPENSE', label: 'Adelantos individuales' },
               { value: 'LOAN', label: 'Préstamos' },
               { value: 'SETTLEMENT', label: 'Liquidaciones' },
               { value: 'REFUND', label: 'Reembolsos' },
