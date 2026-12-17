@@ -336,33 +336,6 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
             />
           </div>
 
-          {/* Importe grande */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Importe (€)</label>
-            <div className="relative">
-              <input
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="0,00"
-                required
-                value={amountInput}
-                onChange={(e) => {
-                  const raw = e.target.value;
-                  if (raw === '' || /^\d*([.,]\d{0,2})?$/.test(raw)) {
-                    setAmountInput(raw);
-                    if (formError) setFormError(null);
-                  }
-                }}
-                className="w-full text-2xl font-bold px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none pr-10"
-              />
-              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xl font-bold text-slate-400">
-                €
-              </span>
-            </div>
-          </div>
-
           {/* Concepto */}
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Concepto</label>
@@ -389,6 +362,33 @@ export const NewMovementModal: React.FC<NewMovementModalProps> = ({
               }}
               className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"
             />
+          </div>
+
+          {/* Importe grande */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Importe (€)</label>
+            <div className="relative">
+              <input
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="0,00"
+                required
+                value={amountInput}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  if (raw === '' || /^\d*([.,]\d{0,2})?$/.test(raw)) {
+                    setAmountInput(raw);
+                    if (formError) setFormError(null);
+                  }
+                }}
+                className="w-full text-2xl font-bold px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none pr-10"
+              />
+              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xl font-bold text-slate-400">
+                €
+              </span>
+            </div>
           </div>
 
           {/* Pagador y Receptor (solo grupos compartidos) */}
